@@ -1,0 +1,54 @@
+name: Deploy Zensical to my server
+
+on:
+  push:
+    branches:
+      - main     # 按你的实际分支名修改
+      - master   # 如果没用 master，可以删掉
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. 拉取代码
+      - name: Checkout repo
+        uses: actions/checkout@v5
+
+      # 2. 安装 Python
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      # 3. 安装 zensical
+      - name: Install Zensical
+        run: pip install zensical
+
+      # 4. 构建静态站点（输出到 site/ 目录）
+      - name: Build site
+        run: zensical build --clean
+
+      # 5. 配置 SSH（写入私钥 + known_hosts）
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+
+          # 把服务器指纹加入 known_hosts，避免第一次连接交互确认
+          ssh-keyscan $SSH_HOST >> ~/.ssh/known_hosts
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+
+      # 6. 用 rsync 把 site/ 同步到服务器目录
+      - name: Deploy to my server via rsync
+        run: |
+          rsync -avz --delete \
+            site/ \
+            $SSH_USER@$SSH_HOST:$SSH_TARGET_DIR
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_TARGET_DIR: ${{ secrets.SSH_TARGET_DIR }}
