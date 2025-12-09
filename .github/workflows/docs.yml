@@ -52,3 +52,13 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_TARGET_DIR: ${{ secrets.SSH_TARGET_DIR }}
+      
+      # 7. 重启服务（假设你在服务器上有 zensical.service）
+      - name: Restart zensical service
+        run: |
+          ssh $SSH_USER@$SSH_HOST "sudo systemctl restart $SERVICE_NAME"
+        env:
+          SERVICE_NAME: zensical.service
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_SERVICE_NAME: ${{ secrets.SSH_SERVICE_NAME }}
